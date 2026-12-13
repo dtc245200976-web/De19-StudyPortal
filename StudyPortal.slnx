@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CourseService/CourseService.csproj" />
+    <Project Path="src/StudentService/StudentService.csproj" />
+    <Project Path="src/StudyGraphqlApi/StudyGraphqlApi.csproj" />
+    <Project Path="src/StudyGraphqlClient/StudyGraphqlClient.csproj" />
+  </Folder>
+</Solution>

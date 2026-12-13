@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+option csharp_namespace = "StudyPortal.Grpc.Course";
+
+package course;
+
+service CourseGrpc {
+  rpc GetCourses (GetCoursesRequest) returns (GetCoursesResponse);
+  rpc GetEnrollments (GetEnrollmentsRequest) returns (GetEnrollmentsResponse);
+  rpc UpdateEnrollmentStatus (UpdateEnrollmentRequest) returns (EnrollmentReply);
+}
+
+message GetCoursesRequest {
+  string semester = 1;
+}
+
+message GetEnrollmentsRequest {
+  string student_id = 1;
+  string course_id = 2;
+  string semester = 3;
+  string status = 4;
+}
+
+message UpdateEnrollmentRequest {
+  string student_id = 1;
+  string course_id = 2;
+  string semester = 3;
+  string new_status = 4;
+  double score = 5;
+}
+
+message CourseReply {
+  string id = 1;
+  string code = 2;
+  string title = 3;
+  int32 credits = 4;
+  string semester = 5;
+}
+
+message EnrollmentReply {
+  string id = 1;
+  string student_id = 2;
+  string course_id = 3;
+  string semester = 4;
+  string status = 5;
+  double score = 6;
+}
+
+message GetCoursesResponse {
+  repeated CourseReply courses = 1;
+}
+
+message GetEnrollmentsResponse {
+  repeated EnrollmentReply enrollments = 1;
+}

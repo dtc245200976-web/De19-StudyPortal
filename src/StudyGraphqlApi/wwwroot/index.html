@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đề 19 - Tra cứu dữ liệu học tập (GraphQL + gRPC + SignalR)</title>
+  <style>
+    body { font: 15px Arial, sans-serif; max-width: 920px; margin: 24px auto; padding: 0 14px; }
+    h1 { color: #173b62; }
+    section { border: 1px solid #d5dee9; border-radius: 10px; padding: 14px; margin: 12px 0; }
+    button { padding: 8px 12px; margin: 4px; cursor: pointer; }
+    input { padding: 7px; margin: 4px; width: 110px; }
+    pre { background: #101b2c; color: #e2f1ff; padding: 14px; border-radius: 8px; overflow-x: auto; min-height: 120px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Hệ thống tra cứu dữ liệu học tập (GraphQL + SignalR)</h1>
+  <p>Trạng thái SignalR: <strong id="state">Đang kết nối...</strong></p>
+
+  <section>
+    <h3>1. Truy vấn GraphQL (Query)</h3>
+    <button onclick="runQuery(qStudents)">DS Sinh viên ACTIVE</button>
+    <button onclick="runQuery(qNested)">Truy vấn lồng nhau (SV01)</button>
+    <button onclick="runQuery(qSummary)">Tổng hợp 2 Service (SV01)</button>
+    <button onclick="runQuery(qError)">Test lỗi NotFound (SV999)</button>
+  </section>
+
+  <section>
+    <h3>2. Cập nhật điểm (Mutation -> Bắn thông báo SignalR)</h3>
+    Mã SV: <input id="svId" value="SV01">
+    Mã HP: <input id="hpId" value="HP01">
+    Học kỳ: <input id="sem" value="2026-1">
+    Trạng thái: <input id="st" value="PASSED">
+    Điểm: <input id="score" type="number" step="0.5" value="9.0">
+    <button onclick="runUpdate()">Cập nhật điểm</button>
+  </section>
+
+  <h3>Kết quả GraphQL</h3>
+  <pre id="graphqlOut">Bấm một nút ở trên để xem kết quả JSON...</pre>
+
+  <h3>Nhật ký thông báo thời gian thực (SignalR)</h3>
+  <pre id="signalrLog"></pre>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+  <script>
+    const out = document.getElementById("graphqlOut");
+    const log = document.getElementById("signalrLog");
+    const state = document.getElementById("state");
+
+    const qStudents = `query { students(status: "ACTIVE") { id fullName } }`;
+    const qNested = `query { studentById(id: "SV01") { id fullName major enrollments(semester: "2026-1") { status score course { code title credits } } } }`;
+    const qSummary = `query { studentAcademicSummary(studentId: "SV01") { fullName totalCourses passedCredits averageScore } }`;
+    const qError = `query { studentById(id: "SV999") { id fullName } }`;
+
+    async function runQuery(query) {
+      try {
+        const res = await fetch("/graphql", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query })
+        });
+        const data = await res.json();
+        out.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        out.textContent = "Lỗi gọi GraphQL: " + err.message;
+      }
+    }
+
+    function runUpdate() {
+      const sv = document.getElementById("svId").value;
+      const hp = document.getElementById("hpId").value;
+      const sem = document.getElementById("sem").value;
+      const st = document.getElementById("st").value;
+      const score = document.getElementById("score").value;
+      const mutation = `mutation { updateEnrollmentResult(studentId: "${sv}", courseId: "${hp}", semester: "${sem}", newStatus: "${st}", score: ${score}) { id status score } }`;
+      runQuery(mutation);
+    }
+
+    function writeLog(tag, msg) {
+      log.textContent += `[${tag}] ${msg}\n`;
+    }
+
+    if (typeof signalR !== "undefined") {
+      const connection = new signalR.HubConnectionBuilder()
+        .withUrl("/hubs/study")
+        .build();
+
+      connection.on("SystemMessage", msg => writeLog("SYSTEM", msg));
+      connection.on("EnrollmentUpdated", msg => writeLog("REALTIME", msg));
+
+      connection.start()
+        .then(() => { state.textContent = "Đã kết nối"; })
+        .catch(err => { state.textContent = "Lỗi kết nối: " + err.message; });
+    } else {
+      state.textContent = "Không tải được thư viện SignalR (cần Internet)";
+    }
+  </script>
+</body>
+</html>

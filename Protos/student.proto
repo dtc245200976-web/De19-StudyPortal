@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+option csharp_namespace = "StudyPortal.Grpc.Student";
+
+package student;
+
+service StudentGrpc {
+  rpc GetStudents (GetStudentsRequest) returns (GetStudentsResponse);
+  rpc GetStudentById (GetStudentByIdRequest) returns (StudentReply);
+}
+
+message GetStudentsRequest {
+  string status = 1;
+}
+
+message GetStudentByIdRequest {
+  string student_id = 1;
+}
+
+message StudentReply {
+  string id = 1;
+  string full_name = 2;
+  string email = 3;
+  string major = 4;
+  string status = 5;
+}
+
+message GetStudentsResponse {
+  repeated StudentReply students = 1;
+}
